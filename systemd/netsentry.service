@@ -1,0 +1,16 @@
+[Unit]
+Description=NetSentry network monitor
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/netsentry
+ExecStart=/opt/netsentry/.venv/bin/python -m netsentry -c /opt/netsentry/config.yaml -q
+Restart=on-failure
+RestartSec=5
+AmbientCapabilities=CAP_NET_RAW CAP_NET_ADMIN
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

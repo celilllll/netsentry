@@ -1,0 +1,139 @@
+{
+  "name": "NetSentry alerts",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "netsentry",
+        "options": {}
+      },
+      "id": "07e47e15-f325-47df-8030-84119da3642c",
+      "name": "NetSentry Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "98ac2774-5132-45d1-930a-cb67a89ce73f"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Code node in the n8n workflow: turns a NetSentry alert into a Telegram message.\nconst icons = { info: 'ℹ️', low: '🟢', medium: '🟡', high: '🔴', critical: '🚨' };\n\nreturn $input.all().map(item => {\n  // the Webhook node puts the JSON payload under \"body\"\n  const a = item.json.body || item.json;\n  const sev = String(a.severity || 'info').toLowerCase();\n\n  const lines = [\n    `${icons[sev] || '⚠️'} NetSentry [${sev.toUpperCase()}]`,\n    '',\n    a.title,\n    a.description,\n    '',\n  ];\n  if (a.src_ip) lines.push(`Source IP: ${a.src_ip}`);\n  if (a.src_mac) lines.push(`Source MAC: ${a.src_mac}`);\n  if (a.dst_ip) lines.push(`Target IP: ${a.dst_ip}`);\n  lines.push(`Sensor: ${a.sensor}`);\n  lines.push(`Time: ${a.timestamp}`);\n\n  return {\n    json: {\n      ...a,\n      severity: sev,\n      is_critical: sev === 'high' || sev === 'critical',\n      message: lines.join('\\n'),\n    },\n  };\n});\n"
+      },
+      "id": "e2b266b1-14c7-4146-81e0-186584b61e65",
+      "name": "Format message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "62945b55-144d-4d5a-9b0d-a3bcc1a8288d",
+              "leftValue": "={{ $json.is_critical }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "dbec9cbd-7641-4e94-9f59-30f7d0a6fae4",
+      "name": "High or critical?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_CHAT_ID",
+        "text": "={{ $json.message }}",
+        "additionalFields": {}
+      },
+      "id": "6bc74096-a87e-4e7a-b88f-42c46de28d2a",
+      "name": "Send to Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        200
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "03b144d5-dc10-4e10-849a-ba30c1977727",
+      "name": "Low severity (skip)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        720,
+        420
+      ]
+    }
+  ],
+  "connections": {
+    "NetSentry Webhook": {
+      "main": [
+        [
+          {
+            "node": "Format message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format message": {
+      "main": [
+        [
+          {
+            "node": "High or critical?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "High or critical?": {
+      "main": [
+        [
+          {
+            "node": "Send to Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Low severity (skip)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

@@ -1,0 +1,67 @@
+# Copy this to config.yaml and adjust it for your network.
+
+# Interface to sniff on. Find it with: ip a
+interface: eth0
+
+logging:
+  file: logs/netsentry_alerts.jsonl
+  console: true
+
+n8n:
+  enabled: true
+  # Production URL of the Webhook node in n8n
+  webhook_url: http://localhost:5678/webhook/netsentry
+  # Optional header auth. Set the same value in the n8n Webhook node.
+  auth_header: X-NetSentry-Token
+  auth_token: ""
+  # info < low < medium < high < critical
+  min_severity: low
+
+# Seconds before the same alert is sent again
+alert_cooldown: 60
+
+detectors:
+  arp_spoof:
+    enabled: true
+    # Your router. Find it with: ip route | grep default, then ip neigh
+    # Leave both empty to only detect MAC changes and ARP floods.
+    gateway_ip: ""
+    gateway_mac: ""
+    reply_flood_threshold: 30
+    window: 10
+
+  port_scan:
+    enabled: true
+    port_threshold: 20
+    window: 10
+
+  ping_sweep:
+    enabled: true
+    host_threshold: 15
+    window: 10
+
+  brute_force:
+    enabled: true
+    ports: [21, 22, 23, 25, 110, 143, 445, 3306, 3389, 5432, 5900]
+    attempt_threshold: 15
+    window: 30
+
+  dns_anomaly:
+    enabled: true
+    max_label_length: 50
+    max_qname_length: 100
+    entropy_threshold: 4.0
+    query_rate_threshold: 100
+    window: 10
+    blocklist:
+      - malware-example.test
+
+  rogue_dhcp:
+    enabled: true
+    # Leave empty to trust the first DHCP server that shows up
+    allowed_servers: []
+
+  new_device:
+    enabled: true
+    known_devices_file: logs/known_devices.json
+    learning_period: 60
